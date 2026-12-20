@@ -157,7 +157,7 @@ function renderCloud() {
     const counts = {};
     VIEW.forEach(r => {
       const seen = new Set();
-      r[0].replace(/\(.*?\)/g, " ").split(/[^A-Za-z\u00C0-\u017F'&.-]+/).forEach(w => {
+      r[0].replace(/\(.*?\)/g, " ").split(/[^A-Za-z\u00C0-\u017F'&.]+/).forEach(w => {
         w = w.replace(/^[^A-Za-z\u00C0-\u017F]+|[^A-Za-z\u00C0-\u017F]+$/g, "");
         const k = w.toLowerCase();
         if (k.length < 3 || STOP.has(k) || seen.has(k)) return;
