@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GuideScan | Directory of US College Research Guide Sites</title>
+<meta name="description" content="A searchable directory of the public LibGuides research guide sites of 1,083 US colleges and universities, filterable by state, control, level and hosting.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --ink:#1f2933; --muted:#5f6b7a; --line:#dde3ea; --bg:#f6f8fa; --card:#fff; --accent:#0f5e6e; --accent2:#0f7b6c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--accent); color:#fff; padding:22px 28px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:center; }
+  header h1 { margin:0; font-size:24px; }
+  header p { margin:4px 0 0; opacity:.9; font-size:14px; }
+  .updated { font-size:13px; text-align:right; opacity:.95; }
+  main { max-width:1280px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
+  .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+  .controls label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  select, input[type=search] { padding:8px 10px; border:1px solid var(--line); border-radius:6px; font-size:14px; min-width:160px; }
+  input[type=search] { min-width:260px; }
+  button { padding:9px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+  button.secondary { background:#e5eef0; color:var(--ink); }
+  button.green { background:var(--accent2); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:18px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .status { font-size:14px; color:var(--muted); margin-top:10px; min-height:20px; }
+  .status.error { color:#b42318; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+  .stat { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-width:140px; }
+  .stat b { display:block; font-size:20px; }
+  .stat span { font-size:12px; color:var(--muted); }
+  .chart-box { position:relative; height:320px; }
+  .table-wrap { overflow-x:auto; max-height:640px; overflow-y:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { position:sticky; top:0; background:#eaf1f3; text-align:left; padding:8px; border-bottom:1px solid var(--line); cursor:pointer; white-space:nowrap; }
+  th:hover { background:#dce9ec; }
+  td { padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td a { color:var(--accent); text-decoration:none; word-break:break-all; }
+  td a:hover { text-decoration:underline; }
+  .tag { display:inline-block; font-size:11px; background:#eef2f6; border:1px solid var(--line); border-radius:10px; padding:1px 7px; margin-left:4px; color:var(--muted); }
+  .exports { display:flex; gap:8px; flex-wrap:wrap; }
+  .about p, .about li { font-size:14px; line-height:1.55; }
+  .about ul { padding-left:20px; margin:6px 0; }
+  .about h3 { font-size:15px; margin:14px 0 4px; }
+  footer { text-align:center; font-size:12px; color:var(--muted); padding:24px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>GuideScan</h1>
+    <p>Directory of public research guide sites (LibGuides) at US colleges and universities</p>
+  </div>
+  <div class="updated">Updated<br><span id="updated">--</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="controls">
+      <label>Search
+        <input id="q" type="search" placeholder="Institution or web address...">
+      </label>
+      <label>State
+        <select id="state"><option value="">All states</option></select>
+      </label>
+      <label>Control
+        <select id="control"><option value="">All</option></select>
+      </label>
+      <label>Level
+        <select id="level"><option value="">All</option></select>
+      </label>
+      <label>Hosting
+        <select id="hosting"><option value="">All</option></select>
+      </label>
+      <button id="resetBtn" class="secondary">Reset</button>
+    </div>
+    <div id="status" class="status">Loading directory...</div>
+    <div id="stats" class="stats"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card"><h2>Sites by State</h2><div class="chart-box"><canvas id="stateChart"></canvas></div></section>
+    <section class="card"><h2>Control and Level</h2><div class="chart-box"><canvas id="typeChart"></canvas></div></section>
+  </div>
+
+  <section class="card">
+    <h2>Institutions</h2>
+    <div class="controls" style="margin-bottom:12px">
+      <div class="exports">
+        <button class="green" data-export="csv">CSV</button>
+        <button class="green" data-export="xlsx">Excel</button>
+      </div>
+      <span class="status" style="margin:0">Click a column heading to sort. Exports include the rows shown.</span>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th data-sort="i">#</th>
+        <th data-sort="0">Institution</th>
+        <th data-sort="1">State</th>
+        <th data-sort="2">Control</th>
+        <th data-sort="3">Level</th>
+        <th data-sort="4">Guide site</th>
+        <th data-sort="5">Hosting</th>
+        <th>Source</th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="card about">
+    <h2>About GuideScan</h2>
+    <p>GuideScan is a searchable directory of the public research guide sites that US colleges and universities run on Springshare's LibGuides platform. Librarians build these sites to point students and faculty to databases, sources and research methods for each subject and course. GuideScan brings 1,083 of them into one place, so you can find, compare and study how academic libraries teach research across the country.</p>
+    <h3>Who it is for</h3>
+    <ul>
+      <li>Librarians looking for model guides and peer institutions</li>
+      <li>LIS and informatics students studying instruction, web design and information literacy</li>
+      <li>Researchers sampling academic library guides for content analysis</li>
+      <li>Faculty and instructional designers looking for subject research support</li>
+    </ul>
+    <h3>What each record holds</h3>
+    <p>Institution, state, control (public, private nonprofit or private for-profit), level (4-year or 2-year), the web address of the guide site's home page, whether it is hosted on a libguides.com address or the institution's own domain, and the page where the site was found. Rows marked <span class="tag">shared</span> use a site shared with other institutions, such as a consortium library.</p>
+    <h3>How it was built</h3>
+    <p>The list was compiled in December 2026 from state-by-state web searches, then merged and checked for duplicates and missing links. A sample of sites was confirmed by hand as running LibGuides.</p>
+    <h3>Limits</h3>
+    <ul>
+      <li>It is not a full census. Some institutions with LibGuides sites are not listed yet, and coverage is thinner in some states.</li>
+      <li>Control and level were assigned from general knowledge and have not all been checked against IPEDS.</li>
+      <li>Web addresses can change. Each link goes to the site's home page only.</li>
+    </ul>
+    <h3>Ownership</h3>
+    <p>GuideScan lists links only. Each guide and its content belong to the library that created it. LibGuides is a product of Springshare, and GuideScan is not affiliated with or endorsed by Springshare.</p>
+  </section>
+</main>
+
+<footer>
+  GuideScan lists links to public library guide sites. Exports: CSV and Excel.<br>
+  © 2026 Dr. Hassan Zamir, School of Information Studies, Dominican University
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
