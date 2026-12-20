@@ -82,6 +82,7 @@ function update() {
   renderStats();
   renderTable();
   renderCharts();
+  renderCloud();
 }
 
 function renderStats() {
@@ -142,6 +143,45 @@ function renderCharts() {
     data: {labels: keys, datasets: [{data: keys.map(k => combos[k]), backgroundColor: keys.map((_, i) => colors[i % colors.length])}]},
     options: {maintainAspectRatio: false, plugins: {legend: {position: "right"}}}
   });
+}
+
+const STOP = new Set(("university college community colleges universities school schools institute institution of the and at in for a an " +
+  "state technical technology library libraries law center campus system district county city area main health science sciences " +
+  "medical medicine graduate studies seminary theological arts art academy online global international national american").split(" "));
+let cloudTimer = null;
+function renderCloud() {
+  const box = $("wordCloud");
+  if (typeof WordCloud === "undefined" || !box) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => {
+    const counts = {};
+    VIEW.forEach(r => {
+      const seen = new Set();
+      r[0].replace(/\(.*?\)/g, " ").split(/[^A-Za-z\u00C0-\u017F'&.-]+/).forEach(w => {
+        w = w.replace(/^[^A-Za-z\u00C0-\u017F]+|[^A-Za-z\u00C0-\u017F]+$/g, "");
+        const k = w.toLowerCase();
+        if (k.length < 3 || STOP.has(k) || seen.has(k)) return;
+        seen.add(k);
+        counts[k] = counts[k] || {n: 0, label: w};
+        counts[k].n++;
+      });
+    });
+    const list = Object.values(counts).sort((a, b) => b.n - a.n).slice(0, 80);
+    box.innerHTML = "";
+    if (!list.length) { box.innerHTML = '<div class="placeholder">No words to show for these filters.</div>'; return; }
+    const max = list[0].n;
+    const w = box.clientWidth || 600, h = box.clientHeight || 320;
+    const scale = Math.min(w, h) / 6;
+    const colors = ["#0f5e6e", "#0f7b6c", "#1d5fa8", "#5aa9b8", "#c8553d", "#e0a458"];
+    WordCloud(box, {
+      list: list.map(x => [x.label, x.n]),
+      weightFactor: n => Math.max(11, scale * Math.sqrt(n / max)),
+      fontFamily: "Arial, Helvetica, sans-serif",
+      color: (word, weight) => colors[Math.round(weight) % colors.length],
+      rotateRatio: 0, gridSize: 8, shrinkToFit: true, drawOutOfBound: false,
+      hover: null, click: null
+    });
+  }, 150);
 }
 
 function exportRows(kind) {
