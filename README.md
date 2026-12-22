@@ -1,4 +1,4 @@
-# GuideScan
+# LibGuideScan
 
 A searchable directory of the public research guide sites (LibGuides) of 1,083 US colleges and universities in all 50 states, DC and Puerto Rico, and a small descriptive study of how those sites are run and found.
 
