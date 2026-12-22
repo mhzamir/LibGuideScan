@@ -1,0 +1,7 @@
+control,level,custom domain,libguides.com subdomain,custom_domain_share
+Private for-profit,4-year,1,2,0.333
+Private nonprofit,4-year,248,123,0.668
+Public,2-year,151,113,0.572
+Public,4-year,324,117,0.735
+Public,unknown,2,0,1.0
+unknown,4-year,1,1,0.5
